@@ -1,0 +1,44 @@
+
+name: Build Science Adventure APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
+        run: unzip -q ScienceAdventureAndroid_CloudBuild.zip
+
+      - name: Prepare offline CSS
+        run: |
+          cd ScienceAdventureAndroid
+          npm install --no-save tailwindcss@3.4.17
+          printf '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n' > tailwind.input.css
+          npx tailwindcss -i tailwind.input.css -o app/src/main/assets/tailwind.css --content app/src/main/assets/index.html --minify
+
+      - name: Build APK
+        run: gradle -p ScienceAdventureAndroid :app:assembleDebug --no-daemon
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScienceAdventure-APK
+          path: ScienceAdventureAndroid/app/build/outputs/apk/debug/app-debug.apk
